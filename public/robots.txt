@@ -1,0 +1,6 @@
+User-agent: *
+Allow: /
+Disallow: /api/
+Disallow: /content-manager/
+Disallow: /admin/
+Sitemap: https://new.edckprcas.co.in/sitemap.xml
