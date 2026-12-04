@@ -226,8 +226,9 @@
       {heading:'Programmes & ventures',label:'Events & programmes',url:'events.html'},{heading:'Programmes & ventures',label:'Student ventures',url:'startups.html'},{heading:'Programmes & ventures',label:'Opportunities',url:'opportunities.html'},{heading:'Programmes & ventures',label:'Mentor network',url:'mentors.html'},
       {heading:'Stories & contact',label:'Achievements',url:'achievements.html'},{heading:'Stories & contact',label:'Gallery',url:'gallery.html'},{heading:'Stories & contact',label:'Blogs',url:'blogs.html'},{heading:'Stories & contact',label:'Social media',url:'social-media.html'},{heading:'Stories & contact',label:'Annual reports',url:'annual-reports.html'},{heading:'Stories & contact',label:'Reach us',url:'contact.html'}
     ];
-    const footerLinks = (Array.isArray(n.footerGroups) ? n.footerGroups : fallbackFooter).filter(item => String(item?.label || '').trim() && safeUrl(item?.url) && safeUrl(item.url) !== '#' && !/admin|administration/i.test(item.label || '') && item.url !== 'content-manager/');
+    const footerLinks = (Array.isArray(n.footerGroups) ? n.footerGroups : fallbackFooter).filter(item => String(item?.label || '').trim() && safeUrl(item?.url) && safeUrl(item.url) !== '#' && !/admin|administration/i.test(item.label || '') && item.url !== 'content-manager/' && !['privacy.html','sitemap.xml'].includes(String(item.url || '').replace(/^\//,'')));
     const footerColumns = [...new Set(footerLinks.map(item=>item.heading || 'Explore'))].map(heading=>({heading,links:footerLinks.filter(item=>item.heading===heading)}));
+    footerColumns.push({heading:'Legal',links:[{label:'Privacy Policy',url:'privacy.html'},{label:'Sitemap',url:'sitemap.xml'}]});
     const homeCta = page === 'home'
       ? `<section class="cta-band"><div class="wrap cta-inner"><div><div class="eyebrow eyebrow-light">${textOr(h.ctaEyebrow,'EDCKPRCAS')}</div><h2>${textOr(h.ctaTitle,'Have an idea worth exploring?')}</h2><p>${textOr(h.ctaText,'Bring your question or programme enquiry to the EDC team.')}</p></div>${homepageAction(h.ctaButtonLabel,h.ctaButtonUrl,'btn btn-white')}</div></section>`
       : pageEndPanel();
@@ -510,12 +511,23 @@
     const initialDate = (upcoming[0] || previous[0] || fallback)?.date || today;
     eventCalendarState = { year: initialDate.getFullYear(), month: initialDate.getMonth(), selectedDate: localDateKey(initialDate) };
   }
+  function firstEventDateInMonth(events, year, month) {
+    return (events || []).map(event => parseLocalDate(event?.date))
+      .filter(date => date && date.getFullYear() === Number(year) && date.getMonth() === Number(month))
+      .sort((a,b) => a - b)[0] || null;
+  }
   function selectedCalendarEventsMarkup(events) {
     const selectedDate = eventCalendarState?.selectedDate || localDateKey(new Date());
     const date = parseLocalDate(selectedDate) || new Date();
     const matches = (events || []).filter(event => event.date === selectedDate).sort((a,b)=>String(a.title||'').localeCompare(String(b.title||'')));
+    const monthKey = `${date.getFullYear()}-${String(date.getMonth()+1).padStart(2,'0')}`;
+    const monthHasEvents = (events || []).some(event => String(event.date || '').startsWith(`${monthKey}-`) && parseLocalDate(event.date));
     const dateLabel = date.toLocaleDateString('en-IN',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
-    return `<section class="event-calendar-selection" id="calendarSelectedEvents" aria-live="polite" aria-atomic="true"><div class="event-calendar-selection-head"><div><span class="eyebrow">SELECTED DATE</span><h3>${esc(dateLabel)}</h3></div><span class="event-calendar-result-count">${matches.length} ${matches.length===1?'event':'events'}</span></div>${matches.length ? `<div class="event-calendar-results">${matches.map((event,index)=>eventRow(event,index)).join('')}</div>` : `<div class="event-calendar-empty"><span class="event-calendar-empty-icon" aria-hidden="true">✳</span><strong>No event published for this date</strong><p>Dates marked with a green indicator contain an EDC event. You can move to earlier months to explore completed programmes and the event archive.</p></div>`}</section>`;
+    const emptyTitle = monthHasEvents ? 'No event published for this date' : 'No events published in this month';
+    const emptyText = monthHasEvents
+      ? 'Dates marked with a green indicator contain an EDC event. Select a marked date to view its programme details.'
+      : 'There are no published events in this month. Use the month arrows to explore another month and its events.';
+    return `<section class="event-calendar-selection" id="calendarSelectedEvents" aria-live="polite" aria-atomic="true"><div class="event-calendar-selection-head"><div><span class="eyebrow">SELECTED DATE</span><h3>${esc(dateLabel)}</h3></div><span class="event-calendar-result-count">${matches.length} ${matches.length===1?'event':'events'}</span></div>${matches.length ? `<div class="event-calendar-results">${matches.map((event,index)=>eventRow(event,index)).join('')}</div>` : `<div class="event-calendar-empty"><span class="event-calendar-empty-icon" aria-hidden="true">✳</span><strong>${emptyTitle}</strong><p>${emptyText}</p></div>`}</section>`;
   }
   function eventCalendarMarkup(events) {
     initialiseEventCalendar(events);
@@ -795,6 +807,48 @@
           <div class="form-message" id="contactResult" role="status" aria-live="polite"></div><p class="wizard-privacy">${textOr(c.privacyNote,'Your enquiry will be sent to the EDC office by email. Please do not include sensitive personal information.')}</p></form></div></section>`;
   }
 
+  function privacyPage() {
+    return `${pageHero('Privacy & data protection','Privacy Policy','How the EDCKPRCAS website collects, uses and safeguards information when you browse the site or contact the EDC.','16',false)}
+      <section class="section"><div class="wrap"><article class="article-prose privacy-policy-content">
+        <p><strong>Last updated: 4 December 2026</strong></p>
+        <p>This Privacy Policy explains how the Entrepreneurship Development Cell of KPR College of Arts and Science, Coimbatore (“EDCKPRCAS”, “EDC”, “we” or “us”) handles information in connection with this website. It applies to the public website, its contact form and the protected Content Manager.</p>
+        <h2>1. Information we collect</h2>
+        <p><strong>Enquiries you submit.</strong> When you use the contact form, we collect the name, email address, optional subject and message you choose to provide. Please do not include passwords, financial account details, government identity numbers, health information or other sensitive personal information in an enquiry.</p>
+        <p><strong>Website and security information.</strong> Our hosting and security providers may process technical request information such as IP address, browser and device details, pages requested, timestamps and security events to deliver the website, maintain reliability and prevent abuse. The contact form service stores a one-way hash of a network identifier to apply rate limits; it is not stored as a readable IP address in that application table.</p>
+        <p><strong>Content Manager information.</strong> The restricted administrator area processes an administrator username, password-verification data (not the readable password), session records and login security information. Files uploaded by authorised administrators are stored for use on the website. Public profiles, photographs, biographies and venture details are displayed when approved for publication.</p>
+        <h2>2. How we use information</h2>
+        <ul>
+          <li>To read, route and respond to enquiries sent to the EDC.</li>
+          <li>To publish and maintain approved institutional, programme, student-team, mentor and venture information.</li>
+          <li>To operate the Content Manager and authenticate authorised administrators.</li>
+          <li>To protect the website, reduce spam and misuse, troubleshoot errors and maintain service availability.</li>
+          <li>To maintain appropriate institutional records and meet applicable legal obligations.</li>
+        </ul>
+        <h2>3. Contact form storage and email</h2>
+        <p>Website enquiries are saved in the website’s Cloudflare D1 database so that authorised EDC administrators can review and respond to them. Where email notification is configured, the enquiry is also sent through the Resend email delivery service to the EDC’s designated mailbox. If email delivery is not configured or fails, the enquiry may still be stored in the Content Manager inbox. Please use <a href="mailto:edc@kprcas.ac.in">edc@kprcas.ac.in</a> for urgent matters.</p>
+        <h2>4. Cookies and session technology</h2>
+        <p>The public pages do not require an account to browse. The protected Content Manager uses a strictly functional session cookie named <code>kpr_sid</code> after an administrator signs in. It is configured as Secure, HttpOnly and SameSite=Lax and is used to keep the administrator authenticated; it expires after a limited session period. Do not share administrator sign-in details or session access.</p>
+        <h2>5. Service providers and external websites</h2>
+        <p>We use service providers to host and secure the website and store its content. Cloudflare provides website delivery, server-side functions and D1 database services. Resend may process enquiry details to deliver email notifications when that feature is configured. The website also loads some third-party resources, such as web fonts, JavaScript libraries and, where embedded content is used, YouTube’s privacy-enhanced video service. Those providers may receive technical request information under their own privacy terms.</p>
+        <p>Links to LinkedIn, Instagram, YouTube and other external websites are provided for convenience. When you follow those links, the external service’s privacy policy and terms apply. We do not control their collection or use of information.</p>
+        <h2>6. Public photographs and profiles</h2>
+        <p>Pages may contain approved photographs, names, designations, biographies, contact links and venture information relating to students, staff, mentors, speakers, founders and partners. This information is visible to website visitors. If you believe a published item is inaccurate, outdated or should be reviewed, contact the EDC using the address below and identify the page or item concerned.</p>
+        <h2>7. Retention</h2>
+        <p>We retain enquiry information, administrator records and uploaded content for as long as reasonably necessary for the purposes described in this Policy, institutional recordkeeping, website operation, security and applicable legal requirements. Retention may vary by record type. Authorised administrators should periodically review and remove records that are no longer required under the institution’s applicable retention practices.</p>
+        <h2>8. Your choices and requests</h2>
+        <p>You may contact us to request access to, correction of or deletion of personal information you have submitted, or to raise a concern about information published on this website. We may need to verify your identity and consider institutional recordkeeping, legal and other applicable requirements before acting. Where processing is based on consent, you may ask to withdraw that consent; withdrawal does not affect processing already carried out lawfully.</p>
+        <h2>9. Security</h2>
+        <p>We use access controls and technical safeguards intended to protect information, including protected administrator sessions, password-verification controls, request validation and abuse limits. No website, transmission or storage system can be guaranteed to be completely secure. Please use care when submitting information online and contact us promptly if you suspect unauthorised use of your information.</p>
+        <h2>10. Children and student information</h2>
+        <p>The EDC works with students and the website may publish approved student-team information and photographs. Please do not submit personal information about a child through the public contact form unless you are authorised to do so and any required parent, guardian or institutional permissions have been obtained. Requests concerning student photographs or profiles may be sent to the EDC for review.</p>
+        <h2>11. Changes to this Policy</h2>
+        <p>We may update this Policy when the website, its services or applicable requirements change. The latest version will be published on this page with its updated date. Please review this page periodically.</p>
+        <h2>12. Contact us</h2>
+        <p>For privacy questions, correction or deletion requests, or concerns about information handled through this website, contact:</p>
+        <p><strong>Entrepreneurship Development Cell (EDC)<br>KPR College of Arts and Science<br>Coimbatore, Tamil Nadu, India</strong><br>Email: <a href="mailto:edc@kprcas.ac.in">edc@kprcas.ac.in</a><br>Website: <a href="https://new.edckprcas.co.in/">new.edckprcas.co.in</a></p>
+      </article></div></section>`;
+  }
+
   function opportunitiesPage() {
     return `${pageHero('Take part','There is more than one way to build together.','Explore pathways for students, mentors, founders, institutions and industry partners to engage with the ecosystem.','13')}
       <section class="section"><div class="wrap">${sectionHead('Ways to participate','Bring your perspective. Find your next step.')}
@@ -1031,8 +1085,16 @@
         if (!eventCalendarState) initialiseEventCalendar(data?.events || []);
         if (monthControl) {
           const nextMonth = new Date(eventCalendarState.year,eventCalendarState.month + Number(monthControl.dataset.calendarMonth || 0),1);
-          eventCalendarState.year = nextMonth.getFullYear();
-          eventCalendarState.month = nextMonth.getMonth();
+          const nextYear = nextMonth.getFullYear();
+          const nextMonthIndex = nextMonth.getMonth();
+          const firstEventDate = firstEventDateInMonth(data?.events || [], nextYear, nextMonthIndex);
+          eventCalendarState = {
+            year: nextYear,
+            month: nextMonthIndex,
+            // Automatically select the first event in the newly displayed month.
+            // When the month has no events, select day one and show the month empty state.
+            selectedDate: firstEventDate ? localDateKey(firstEventDate) : localDateKey(nextMonth)
+          };
         } else if (todayControl) {
           const today = new Date();
           eventCalendarState = { year:today.getFullYear(), month:today.getMonth(), selectedDate:localDateKey(today) };
@@ -1212,8 +1274,8 @@
     node.setAttribute('content',String(content).slice(0,500));
   }
   function updateSeo() {
-    const pageNames = {home:'Home',about:'About the EDC',people:'People and student teams',events:'Events and programmes',startups:'Student ventures',impact:'EDC impact',messages:'Messages from heads',gallery:'EDC gallery',blogs:'EDC blogs',social:'EDC social media',mentors:'Mentor network',reports:'Annual reports',contact:'Reach the EDC',opportunities:'Opportunities',achievements:'Achievements','team-year':'Academic-year teams','blog-detail':'EDC article'};
-    const browserTitles = {home:'Home',about:'About',people:'People',events:'Events',startups:'Startups',impact:'Impact',messages:'Messages',gallery:'Gallery',blogs:'Blogs',social:'Social Media',mentors:'Mentors',reports:'Annual Reports',contact:'Contact',opportunities:'Opportunities',achievements:'Achievements','team-year':'Team','blog-detail':'Blog'};
+    const pageNames = {home:'Home',about:'About the EDC',people:'People and student teams',events:'Events and programmes',startups:'Student ventures',impact:'EDC impact',messages:'Messages from heads',gallery:'EDC gallery',blogs:'EDC blogs',social:'EDC social media',mentors:'Mentor network',reports:'Annual reports',contact:'Reach the EDC',opportunities:'Opportunities',achievements:'Achievements',privacy:'Privacy Policy','team-year':'Academic-year teams','blog-detail':'EDC article'};
+    const browserTitles = {home:'Home',about:'About',people:'People',events:'Events',startups:'Startups',impact:'Impact',messages:'Messages',gallery:'Gallery',blogs:'Blogs',social:'Social Media',mentors:'Mentors',reports:'Annual Reports',contact:'Contact',opportunities:'Opportunities',achievements:'Achievements',privacy:'Privacy Policy','team-year':'Team','blog-detail':'Blog'};
     const query = new URLSearchParams(location.search);
     const blogId = query.get('id');
     const yearKey = query.get('year');
@@ -1221,8 +1283,8 @@
     const team = page === 'team-year' ? (data.teams||[]).find(item=>item.yearKey===yearKey) : null;
     const intro = (data.pageIntros||[]).find(item=>item.page===page);
     const title = article ? article.title : team ? `${team.heroTitle || team.title || 'EDC student team'} ${team.year || ''}`.trim() : (page==='home' ? 'Entrepreneurship Development Cell at KPRCAS, Coimbatore' : (intro?.title || pageNames[page] || 'EDCKPRCAS'));
-    const description = article ? (article.excerpt || '') : team ? `Explore the ${team.year || ''} student team at EDCKPRCAS, the Entrepreneurship Development Cell at KPRCAS, Coimbatore. ${team.heroDescription || team.description || ''}`.trim() : (page==='home' ? 'EDCKPRCAS is the Entrepreneurship Development Cell at KPRCAS, Coimbatore, supporting student entrepreneurship, innovation, startup development, mentoring and campus programmes.' : page==='people' ? 'Meet EDCKPRCAS student teams, coordinators and people supporting entrepreneurship development at KPRCAS, Coimbatore.' : (intro?.description || 'Entrepreneurship Development Cell at KPRCAS, Coimbatore.'));
-    const base = String(data.site?.website || document.querySelector('meta[name="site-url"]')?.content || location.origin).replace(/\/$/,'');
+    const description = article ? (article.excerpt || '') : team ? `Explore the ${team.year || ''} student team at EDCKPRCAS, the Entrepreneurship Development Cell at KPRCAS, Coimbatore. ${team.heroDescription || team.description || ''}`.trim() : page==='privacy' ? 'Read the EDCKPRCAS website Privacy Policy explaining contact enquiries, website information, administrator sessions, service providers and privacy requests.' : (page==='home' ? 'EDCKPRCAS is the Entrepreneurship Development Cell at KPRCAS, Coimbatore, supporting student entrepreneurship, innovation, startup development, mentoring and campus programmes.' : page==='people' ? 'Meet EDCKPRCAS student teams, coordinators and people supporting entrepreneurship development at KPRCAS, Coimbatore.' : (intro?.description || 'Entrepreneurship Development Cell at KPRCAS, Coimbatore.'));
+    const base = String(page === 'privacy' ? location.origin : (data.site?.website || document.querySelector('meta[name="site-url"]')?.content || location.origin)).replace(/\/$/,'');
     const queryString = page==='blog-detail' && blogId ? `?id=${encodeURIComponent(blogId)}` : page==='team-year' && yearKey ? `?year=${encodeURIComponent(yearKey)}` : '';
     const canonical = `${base}${location.pathname}${queryString}`;
     const brandTitle = String(data.site?.shortName || data.site?.brand || data.site?.name || 'EDCKPRCAS').trim() || 'EDCKPRCAS';
@@ -1262,7 +1324,7 @@
         if (!response.ok) throw new Error('Published website content could not be loaded.');
       }
       data = await response.json();
-      const renderers = {home:homePage,about:aboutPage,people:peoplePage,'team-year':teamYearPage,events:eventsPage,startups:startupsPage,impact:impactPage,messages:messagesPage,gallery:galleryPage,achievements:achievementsPage,blogs:blogsPage,'blog-detail':blogDetailPage,social:socialPage,mentors:mentorsPage,reports:reportsPage,contact:contactPage,opportunities:opportunitiesPage};
+      const renderers = {home:homePage,about:aboutPage,people:peoplePage,'team-year':teamYearPage,events:eventsPage,startups:startupsPage,impact:impactPage,messages:messagesPage,gallery:galleryPage,achievements:achievementsPage,blogs:blogsPage,'blog-detail':blogDetailPage,social:socialPage,mentors:mentorsPage,reports:reportsPage,contact:contactPage,opportunities:opportunitiesPage,privacy:privacyPage};
       const renderer = renderers[page] || homePage;
       // Render useful page content before waiting for optional desktop motion libraries.
       // Mobile and reduced-motion visitors do not download GSAP at all.
