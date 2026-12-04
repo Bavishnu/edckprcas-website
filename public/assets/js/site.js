@@ -550,8 +550,24 @@
     const totalEvents = (events || []).filter(event => event.date && parseLocalDate(event.date)).length;
     return `<div class="event-calendar-shell"><div class="event-calendar-main"><div class="event-calendar-toolbar"><div class="event-calendar-month-label"><span class="eyebrow">EVENT CALENDAR</span><h3>${esc(monthLabel)}</h3></div><div class="event-calendar-controls"><button class="event-calendar-nav" type="button" data-calendar-month="-1" aria-label="Previous month"><span aria-hidden="true">←</span></button><button class="event-calendar-nav" type="button" data-calendar-today aria-label="Go to today">Today</button><button class="event-calendar-nav" type="button" data-calendar-month="1" aria-label="Next month"><span aria-hidden="true">→</span></button></div></div><div class="event-calendar-weekdays" aria-hidden="true">${weekdays.map(day=>`<span>${day}</span>`).join('')}</div><div class="event-calendar-grid" aria-label="${esc(monthLabel)}">${days}</div><div class="event-calendar-legend"><span><i class="legend-dot legend-dot-event"></i>Published event</span><span><i class="legend-dot legend-dot-past"></i>Past date</span><span class="event-calendar-total">${totalEvents} dated ${totalEvents===1?'event':'events'}</span></div></div>${selectedCalendarEventsMarkup(events)}</div>`;
   }
+  // Public Events cards are ordered by the actual event date, newest first.
+  // Undated legacy records remain visible at the end; equal dates retain the
+  // original CMS record order. This deliberately ignores upload/creation order.
+  function sortEventsByDateDescending(events) {
+    return (events || []).map((event, index) => ({
+      event,
+      index,
+      date: parseLocalDate(event?.date)
+    })).sort((a, b) => {
+      if (a.date && b.date) return (b.date - a.date) || (a.index - b.index);
+      if (a.date) return -1;
+      if (b.date) return 1;
+      return a.index - b.index;
+    }).map(entry => entry.event);
+  }
+
   function eventsPage() {
-    const events = data.events || [];
+    const events = sortEventsByDateDescending(data.events || []);
     const categories = ['All',...new Set(events.map(e=>e.category).filter(Boolean))];
     const now = new Date(); now.setHours(0,0,0,0);
     const upcoming = events.filter(e => e.date && parseLocalDate(e.date) >= now && !/completed|closed/i.test(e.status||''));
@@ -662,7 +678,12 @@
   function mentorCard(m,i) {
     const actions = contactIconLinks(m);
     const logo = m.organizationLogo || m.logo || '';
-    return `<article class="card dual-profile-card reveal reveal-delay-${Math.min(i%3,3)}">${dualProfileMedia(logo,m.organizationLogoAlt || m.logoAlt || `${m.organization || m.name || 'Mentor'} organisation logo`,m.image,m.imageAlt || `${m.name || 'Mentor'} portrait`,m.organization || 'Mentor organisation',m.name || 'Mentor portrait')}<div class="card-body"><div class="card-meta"><span>${esc(m.organization || 'EDC mentor network')}</span><span class="card-tag">${esc(m.expertise || 'Mentor')}</span></div><h3>${esc(m.name || 'Mentor')}</h3>${m.bio ? `<p>${esc(m.bio)}</p>` : ''}<div class="dual-profile-card-foot"><span class="dual-profile-year">${esc(m.organization || 'Mentor network')}</span>${actions}</div></div></article>`;
+    const category = mentorCategoryKey(m);
+    const categoryBadge = category === 'Speakers' ? 'Speaker' : category === 'Engaged With' ? 'Engaged With' : 'Mentor';
+    const hasEditableBadge = Object.prototype.hasOwnProperty.call(m,'cardBadgeLabel');
+    const badgeLabel = hasEditableBadge ? String(m.cardBadgeLabel || '').trim() : String(m.expertise || categoryBadge).trim();
+    const badgeMarkup = badgeLabel ? `<span class="card-tag">${esc(badgeLabel)}</span>` : '';
+    return `<article class="card dual-profile-card reveal reveal-delay-${Math.min(i%3,3)}">${dualProfileMedia(logo,m.organizationLogoAlt || m.logoAlt || `${m.organization || m.name || 'Mentor'} organisation logo`,m.image,m.imageAlt || `${m.name || 'Mentor'} portrait`,m.organization || 'Mentor organisation',m.name || 'Mentor portrait')}<div class="card-body"><div class="card-meta"><span>${esc(m.organization || 'EDC mentor network')}</span>${badgeMarkup}</div><h3>${esc(m.name || 'Mentor')}</h3>${m.bio ? `<p>${esc(m.bio)}</p>` : ''}<div class="dual-profile-card-foot"><span class="dual-profile-year">${esc(m.organization || 'Mentor network')}</span>${actions}</div></div></article>`;
   }
   function mentorCategoryKey(item) {
     const value = String(item?.category || 'Mentors').trim().toLowerCase();
@@ -672,14 +693,16 @@
   }
   function mentorsPage() {
     const allMentors = data.mentors || [];
+    const mentorsIntro = (data.pageIntros || []).find(item => item.page === 'mentors') || {};
     const categories = [
-      { key:'Mentors', eyebrow:'Mentor network', title:'Mentors', description:'Experienced mentors who guide student founders and developing ventures.' },
-      { key:'Speakers', eyebrow:'Knowledge & perspectives', title:'Speakers', description:'Speakers who share practical experience, specialist knowledge and entrepreneurial perspectives.' },
-      { key:'Engaged With', eyebrow:'Industry & ecosystem', title:'Engaged With', description:'People and organisations engaged with the EDC through programmes, collaborations and ecosystem activities.' }
+      { key:'Mentors', eyebrow:Object.prototype.hasOwnProperty.call(mentorsIntro,'mentorsCategoryEyebrow') ? mentorsIntro.mentorsCategoryEyebrow : 'Mentor network', title:Object.prototype.hasOwnProperty.call(mentorsIntro,'mentorsCategoryTitle') ? mentorsIntro.mentorsCategoryTitle : 'Mentors', description:Object.prototype.hasOwnProperty.call(mentorsIntro,'mentorsCategoryDescription') ? mentorsIntro.mentorsCategoryDescription : 'Experienced mentors who guide student founders and developing ventures.' },
+      { key:'Speakers', eyebrow:Object.prototype.hasOwnProperty.call(mentorsIntro,'speakersCategoryEyebrow') ? mentorsIntro.speakersCategoryEyebrow : 'Knowledge & perspectives', title:Object.prototype.hasOwnProperty.call(mentorsIntro,'speakersCategoryTitle') ? mentorsIntro.speakersCategoryTitle : 'Speakers', description:Object.prototype.hasOwnProperty.call(mentorsIntro,'speakersCategoryDescription') ? mentorsIntro.speakersCategoryDescription : 'Speakers who share practical experience, specialist knowledge and entrepreneurial perspectives.' },
+      { key:'Engaged With', eyebrow:Object.prototype.hasOwnProperty.call(mentorsIntro,'engagedCategoryEyebrow') ? mentorsIntro.engagedCategoryEyebrow : 'Industry & ecosystem', title:Object.prototype.hasOwnProperty.call(mentorsIntro,'engagedCategoryTitle') ? mentorsIntro.engagedCategoryTitle : 'Engaged With', description:Object.prototype.hasOwnProperty.call(mentorsIntro,'engagedCategoryDescription') ? mentorsIntro.engagedCategoryDescription : 'People and organisations engaged with the EDC through programmes, collaborations and ecosystem activities.' }
     ];
     const categorySections = categories.map(group=>{
       const members = orderByDisplayNumber(allMentors.filter(item=>mentorCategoryKey(item)===group.key));
-      return members.length ? `<div class="mentor-category-block">${sectionHead(group.eyebrow,group.title,group.description)}<div class="card-grid">${members.map(mentorCard).join('')}</div></div>` : '';
+      const heading = group.eyebrow || group.title || group.description ? sectionHead(group.eyebrow,group.title,group.description) : '';
+      return members.length ? `<div class="mentor-category-block">${heading}<div class="card-grid">${members.map(mentorCard).join('')}</div></div>` : '';
     }).join('');
     return `${pageHero('Mentor network','Experience shared. Ambition strengthened.','A network of founders, professionals, speakers and ecosystem partners who help teams pressure-test ideas, sharpen decisions and navigate the next stage.','10')}
       <section class="section"><div class="wrap">${allMentors.length ? categorySections : `<div class="empty-state">Mentor, speaker and ecosystem profiles will appear here as the EDC network is confirmed.</div>`}</div></section>`;
