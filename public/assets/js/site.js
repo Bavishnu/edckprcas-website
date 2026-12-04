@@ -490,16 +490,57 @@
       ${backLabel && backUrl && backUrl !== '#' && !backUrl.endsWith('#') ? `<div class="team-roster-footer"><a class="text-link team-roster-back" href="${esc(backUrl)}">${esc(backLabel)} <span class="btn-arrow" aria-hidden="true">↗</span></a></div>` : ''}</div></section>`;
   }
 
+  const EVENTS_PAGE_DEFAULTS = {
+    calendarEyebrow: 'EDCKPRCAS PROGRAMME CALENDAR',
+    calendarTitle: 'Explore events by date.',
+    calendarDescription: 'Select any date to view its programmes. Completed events remain available on their original dates in the calendar archive.',
+    eventCardCategoryDefault: 'EDC Programme',
+    eventCardStatusDefault: 'Programme',
+    eventImagePlaceholderLabel: 'Event photograph',
+    eventDetailsLinkLabel: 'Programme details',
+    upcomingSectionEyebrow: 'Upcoming programmes',
+    upcomingSectionTitle: 'Take part in what is next.',
+    upcomingSectionDescription: '',
+    archiveSectionEyebrow: 'Programme archive',
+    archiveSectionTitle: 'Learning through events and experiences.',
+    archiveSectionDescription: 'Browse the EDC programme archive by category.',
+    emptySectionEyebrow: 'Programmes',
+    emptySectionTitle: 'Activities will be listed here when confirmed.',
+    emptySectionDescription: 'No programme entries are currently published.'
+  };
+  function eventsPageSettings() {
+    const saved = data?.eventsPage && typeof data.eventsPage === 'object' && !Array.isArray(data.eventsPage) ? data.eventsPage : {};
+    return { ...EVENTS_PAGE_DEFAULTS, ...saved };
+  }
+  function eventsSectionHead(eyebrow, title, description='') {
+    const hasContent = [eyebrow,title,description].some(value => String(value || '').trim());
+    if (!hasContent) return '';
+    return `<div class="section-head"><div>${eyebrow ? `<div class="eyebrow">${esc(eyebrow)}</div>` : ''}${title ? `<h2>${esc(title)}</h2>` : ''}</div>${description ? `<p>${esc(description)}</p>` : ''}</div>`;
+  }
   function eventRow(e,i) {
+    const settings = eventsPageSettings();
     const link = safeUrl(e.link);
-    const picture = e.image ? img(e.image,e.title) : `<div class="media-placeholder"><span>EDC PROGRAMME</span></div>`;
+    const placeholderLabel = String(settings.eventImagePlaceholderLabel || '').trim();
+    const picture = e.image
+      ? img(e.image, e.imageAlt || e.title)
+      : `<div class="media-placeholder event-image-placeholder" role="img" aria-label="${esc(placeholderLabel || e.title || 'Event image')}"><span aria-hidden="true">${placeholderLabel ? esc(placeholderLabel) : ''}</span></div>`;
     const date = e.date ? dateParts(e.date) : null;
     const parsedEventDate = parseLocalDate(e.date);
     const today = new Date(); today.setHours(0,0,0,0);
     const isPastEvent = parsedEventDate && parsedEventDate < today;
     const storedStatus = String(e.status || '').trim();
-    const status = /completed|closed|cancelled/i.test(storedStatus) ? storedStatus : (isPastEvent ? 'Past event' : (storedStatus || 'Programme'));
-    return `<article class="event-card reveal reveal-delay-${i%3}"><div class="event-card-image">${picture}</div><div class="event-card-copy"><div class="card-meta"><span>${esc(e.category||'EDC programme')}</span><span class="card-tag">${esc(status)}</span></div><h3>${esc(e.title)}</h3><p>${esc(e.summary)}</p><div class="event-card-foot"><span>${date ? `${date.day} ${date.month} ${date.year}` : ''}${e.location ? ` · ${esc(e.location)}` : ''}</span>${link ? `<a class="text-link" href="${esc(link)}" target="_blank" rel="noopener">Programme details <span class="btn-arrow">↗</span></a>` : ''}</div></div></article>`;
+    const status = /completed|closed|cancelled/i.test(storedStatus)
+      ? storedStatus
+      : (isPastEvent ? 'Past event' : (storedStatus || String(settings.eventCardStatusDefault || '').trim()));
+    const category = String(e.category || settings.eventCardCategoryDefault || '').trim();
+    const meta = category || status
+      ? `<div class="card-meta">${category ? `<span class="event-card-category">${esc(category)}</span>` : ''}${status ? `<span class="card-tag">${esc(status)}</span>` : ''}</div>`
+      : '';
+    const summary = String(e.summary || '').trim();
+    const detailsLabel = String(settings.eventDetailsLinkLabel || '').trim();
+    const footerDate = date ? `${date.day} ${date.month} ${date.year}` : '';
+    const footerMeta = [footerDate, e.location ? String(e.location).trim() : ''].filter(Boolean).join(' · ');
+    return `<article class="event-card reveal reveal-delay-${i%3}"><div class="event-card-image">${picture}</div><div class="event-card-copy">${meta}<h3>${esc(e.title || '')}</h3>${summary ? `<p>${esc(summary)}</p>` : ''}<div class="event-card-foot"><span>${esc(footerMeta)}</span>${link && detailsLabel ? `<a class="text-link" href="${esc(link)}" target="_blank" rel="noopener">${esc(detailsLabel)} <span class="btn-arrow">↗</span></a>` : ''}</div></div></article>`;
   }
   function initialiseEventCalendar(events) {
     if (eventCalendarState) return;
@@ -579,14 +620,17 @@
   }
 
   function eventsPage() {
+    const settings = eventsPageSettings();
     const events = sortEventsByDateDescending(data.events || []);
-    const categories = ['All',...new Set(events.map(e=>e.category).filter(Boolean))];
+    const categories = ['All',...new Set(events.map(e=>String(e.category || '').trim()).filter(Boolean))];
     const now = new Date(); now.setHours(0,0,0,0);
     const upcoming = events.filter(e => e.date && parseLocalDate(e.date) >= now && !/completed|closed/i.test(e.status||''));
     const archive = events.filter(e => !upcoming.includes(e));
-    const calendarSection = `<section class="section event-calendar-section"><div class="wrap"><div class="event-calendar-page-head"><div><span class="eyebrow">EDCKPRCAS PROGRAMME CALENDAR</span><h2>Explore events by date.</h2><p>Select any date to view its programmes. Completed events remain available on their original dates in the calendar archive.</p></div><div class="event-calendar-head-mark" aria-hidden="true"><span>EDC</span><b>CALENDAR</b></div></div><div class="event-calendar" id="eventCalendar">${eventCalendarMarkup(events)}</div></div></section>`;
-    const upcomingSection = upcoming.length ? `<section class="section section-mint"><div class="wrap">${sectionHead('Upcoming programmes','Take part in what is next.')}<div class="event-card-grid">${upcoming.map((e,i)=>eventRow(e,i)).join('')}</div></div></section>` : '';
-    const archiveSection = archive.length ? `<section class="section"><div class="wrap">${sectionHead('Programme archive','Learning through events and experiences.','Browse the EDC programme archive by category.')}<div class="filter-row" data-filter-container="events">${categories.map((c,i)=>`<button class="filter-chip ${i===0?'active':''}" data-filter="${esc(c)}" type="button">${esc(c)}</button>`).join('')}</div><div class="event-card-grid">${archive.map((e,i)=>`<div data-category="${esc(e.category||'')}" class="event-filter-item">${eventRow(e,i)}</div>`).join('')}</div></div></section>` : (events.length ? '' : `<section class="section"><div class="wrap">${sectionHead('Programmes','Activities will be listed here when confirmed.')}<div class="empty-state">No programme entries are currently published.</div></div></section>`);
+    const hasCalendarIntro = [settings.calendarEyebrow,settings.calendarTitle,settings.calendarDescription].some(value=>String(value||'').trim());
+    const calendarIntro = hasCalendarIntro ? `<div class="event-calendar-page-head"><div>${settings.calendarEyebrow ? `<span class="eyebrow">${esc(settings.calendarEyebrow)}</span>` : ''}${settings.calendarTitle ? `<h2>${esc(settings.calendarTitle)}</h2>` : ''}${settings.calendarDescription ? `<p>${esc(settings.calendarDescription)}</p>` : ''}</div><div class="event-calendar-head-mark" aria-hidden="true"><span>EDC</span><b>CALENDAR</b></div></div>` : `<div class="event-calendar-page-head"><div></div><div class="event-calendar-head-mark" aria-hidden="true"><span>EDC</span><b>CALENDAR</b></div></div>`;
+    const calendarSection = `<section class="section event-calendar-section"><div class="wrap">${calendarIntro}<div class="event-calendar" id="eventCalendar">${eventCalendarMarkup(events)}</div></div></section>`;
+    const upcomingSection = upcoming.length ? `<section class="section section-mint"><div class="wrap">${eventsSectionHead(settings.upcomingSectionEyebrow,settings.upcomingSectionTitle,settings.upcomingSectionDescription)}<div class="event-card-grid">${upcoming.map((e,i)=>eventRow(e,i)).join('')}</div></div></section>` : '';
+    const archiveSection = archive.length ? `<section class="section"><div class="wrap">${eventsSectionHead(settings.archiveSectionEyebrow,settings.archiveSectionTitle,settings.archiveSectionDescription)}${categories.length>1 ? `<div class="filter-row" data-filter-container="events">${categories.map((c,i)=>`<button class="filter-chip ${i===0?'active':''}" data-filter="${esc(c)}" type="button">${esc(c)}</button>`).join('')}</div>` : ''}<div class="event-card-grid">${archive.map((e,i)=>`<div data-category="${esc(e.category||'')}" class="event-filter-item">${eventRow(e,i)}</div>`).join('')}</div></div></section>` : (events.length ? '' : `<section class="section"><div class="wrap">${eventsSectionHead(settings.emptySectionEyebrow,settings.emptySectionTitle)}${settings.emptySectionDescription ? `<div class="empty-state">${esc(settings.emptySectionDescription)}</div>` : ''}</div></section>`);
     return `${pageHero('Events and programmes','Experiences that build entrepreneurial capability.','Explore EDC workshops, founder conversations, challenges, competitions and other learning experiences.','03')}${calendarSection}${upcomingSection}${archiveSection}`;
   }
 
