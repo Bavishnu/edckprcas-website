@@ -1064,5 +1064,22 @@
       "description": "Team ROAR secured 9th position in the Western Entrepreneurship Challenge 2025.",
       "image": ""
     }
-  ]
+  ],
+  "eventsPage": {
+    "calendarEyebrow": "EDCKPRCAS PROGRAMME CALENDAR",
+    "calendarTitle": "Explore events by date.",
+    "calendarDescription": "Select any date to view its programmes. Completed events remain available on their original dates in the calendar archive.",
+    "eventCardCategoryDefault": "EDC Programme",
+    "eventCardStatusDefault": "Programme",
+    "eventImagePlaceholderLabel": "Event photograph",
+    "eventDetailsLinkLabel": "Programme details",
+    "upcomingSectionEyebrow": "Upcoming programmes",
+    "upcomingSectionTitle": "Take part in what is next.",
+    "archiveSectionEyebrow": "Programme archive",
+    "archiveSectionTitle": "Learning through events and experiences.",
+    "archiveSectionDescription": "Browse the EDC programme archive by category.",
+    "emptySectionEyebrow": "Programmes",
+    "emptySectionTitle": "Activities will be listed here when confirmed.",
+    "emptySectionDescription": "No programme entries are currently published."
+  }
 }
